@@ -508,3 +508,34 @@ test('le journal du planificateur ne part pas dans le dépôt', async () => {
   const gitignore = await readFile(path.join(root, '.gitignore'), 'utf8');
   assert.ok(gitignore.split('\n').map((l) => l.trim()).includes('refresh.log'));
 });
+
+test('le bouton ⟳ ne réclame plus de jeton GitHub', async () => {
+  const html = await readFile(path.join(root, 'site/index.html'), 'utf8');
+
+  // La version précédente demandait à n'importe quel visiteur un jeton GitHub
+  // avec droit d'écriture sur les workflows, et le rangeait dans le stockage
+  // du navigateur — sur un site public. Il ne servait qu'à lancer un workflow
+  // qui, depuis Cloudflare, ne peut plus rien rafraîchir.
+  assert.doesNotMatch(html, /personal-access-tokens/);
+  assert.doesNotMatch(html, /actions\/workflows\/[^/]*\/dispatches/);
+  assert.doesNotMatch(html, /Authorization: `Bearer/);
+
+  // Et il doit être effacé des appareils où il a déjà été posé.
+  assert.match(html, /localStorage\.removeItem\('mr:ghToken'\)/);
+});
+
+test('le bouton ⟳ va vraiment chercher une version plus récente', async () => {
+  const html = await readFile(path.join(root, 'site/index.html'), 'utf8');
+
+  // Il attendait une nouvelle date que le workflow ne produisait jamais, et
+  // finissait sur « Toujours en cours » indéfiniment. Il doit maintenant
+  // relire le catalogue hors cache et comparer, pour dire quelque chose de vrai.
+  assert.match(html, /fetch\('\.\/data\/catalog\.json', \{ cache: 'no-store' \}\)/);
+  assert.match(html, /frais\.generatedAt !== generatedAt/);
+
+  // Viser le code, pas la prose : le commentaire qui explique l'ancien
+  // comportement cite forcément son message, et un test qui s'y accroche
+  // interdirait d'expliquer pourquoi on a changé.
+  assert.doesNotMatch(html, /statusEl\.textContent = 'Toujours en cours/);
+  assert.doesNotMatch(html, /async function waitForNewCatalog/);
+});

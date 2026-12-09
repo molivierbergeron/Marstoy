@@ -10,8 +10,8 @@
     "verdict": "Entretenir",
     "why": "Le site fait ce qu'on attend. Depuis le 11 septembre, Marstoy bloque les robots : le catalogue ne se rafraîchit plus que depuis ton Mac. Pas de nouveau chantier tant qu'on ne sait pas si la liste sert à acheter."
   },
-  "doing": "Catalogue rétabli au 22 octobre. Un rafraîchissement manuel le remettra à jour.",
-  "headline": "Le site marche pour trois personnes. Le rafraîchissement automatique fonctionne depuis le 12 octobre. Le passage du 31 octobre a cassé en cours de route et publié 55 références au lieu de 319 : le catalogue du 22 octobre est rétabli, et rien ne peut plus publier un catalogue effondré. Les pourcentages d’économie reposent toujours sur une conversion jamais vérifiée.",
+  "doing": "Rien en cours. Le bouton de la page dit enfin ce qu’il fait.",
+  "headline": "Le site marche pour trois personnes et le catalogue se rafraîchit seul depuis le Mac (328 références au 1er décembre). Le bouton ⟳ de la page, lui, était resté branché sur un workflow GitHub qui ne peut plus rien rafraîchir : il cherche maintenant une version plus récente, et ne réclame plus de jeton GitHub. Les pourcentages d’économie reposent toujours sur une conversion jamais vérifiée.",
   "resume": [
     "Le site affiche le dernier catalogue récupéré ; il ne se met plus à jour seul.",
     "Rafraîchir : double-clic sur « Rafraîchir le catalogue Marstoy » sur le Bureau du Mac.",
@@ -350,8 +350,8 @@
     }
   ],
   "plan": {
-    "version": 8,
-    "updated_at": "2026-11-01T02:20",
+    "version": 9,
+    "updated_at": "2026-12-09T03:00",
     "updated_by": "Claude",
     "priorities_validated": false,
     "changes": [
@@ -384,10 +384,25 @@
         "version": 8,
         "date": "2026-11-01",
         "summary": "Le passage du 31 octobre a publié 55 références au lieu de 319 (navigateur fermé en cours de route). Catalogue rétabli, et deux garde-fous ajoutés : la collecte s'arrête si le navigateur meurt, et un catalogue qui perd plus de 30 % n'est plus publié."
+      },
+      {
+        "version": 9,
+        "date": "2026-12-09",
+        "summary": "Le bouton ⟳ relançait un workflow GitHub incapable de lire Marstoy : il tournait sans fin sans rien changer, et réclamait aux visiteurs un jeton GitHub avec droit d’écriture. Il cherche désormais une version plus récente, et le jeton est effacé."
       }
     ]
   },
   "history": [
+    {
+      "date": "2026-11-16",
+      "title": "Kit Clarity : /next, /wrap, /map, style Pilot et chargement de la fiche au démarrage",
+      "pr": 19
+    },
+    {
+      "date": "2026-11-01",
+      "title": "Ne plus publier un catalogue effondré",
+      "pr": null
+    },
     {
       "date": "2026-11-01",
       "title": "Rétablit le catalogue du 22 octobre (319 références)",
@@ -447,46 +462,11 @@
       "date": "2026-09-14",
       "title": "Lire la boutique à travers un vrai navigateur",
       "pr": null
-    },
-    {
-      "date": "2026-09-14",
-      "title": "Sonde navigateur : une vraie fenêtre, pas un headless",
-      "pr": null
-    },
-    {
-      "date": "2026-09-14",
-      "title": "try-browser : se débrouiller depuis un clone périmé",
-      "pr": null
-    },
-    {
-      "date": "2026-09-14",
-      "title": "Raccourci de Bureau, et l'essai qui tranchera vraiment",
-      "pr": null
-    },
-    {
-      "date": "2026-09-14",
-      "title": "Une seule commande pour rafraîchir, depuis n'importe où",
-      "pr": null
-    },
-    {
-      "date": "2026-09-13",
-      "title": "Dire ce que robots.txt déclare, plutôt que de le sonder en silence",
-      "pr": null
-    },
-    {
-      "date": "2026-09-13",
-      "title": "Suivre les sitemaps que robots.txt déclare",
-      "pr": null
-    },
-    {
-      "date": "2026-09-13",
-      "title": "Sonder les portes restantes, et documenter le rafraîchissement local",
-      "pr": null
     }
   ],
   "git": {
     "_generated": "AUTO — généré par tools/git_facts.py (future Action). Ne pas éditer à la main.",
-    "generated_at": "2026-11-01",
+    "generated_at": "2026-12-09",
     "last_commit": {
       "sha": "c09660a",
       "date": "2026-09-21",
@@ -494,9 +474,9 @@
       "subject": "Rafraîchit le catalogue Marstoy [skip ci]"
     },
     "last_human_commit": {
-      "sha": "7e5182c",
-      "date": "2026-11-01",
-      "subject": "Rétablit le catalogue du 22 octobre (319 références)"
+      "sha": "e072b7e",
+      "date": "2026-12-09",
+      "subject": "Rafraîchit le catalogue Marstoy [skip ci]"
     },
     "commits_30d": 66,
     "human_commits_30d": 33,

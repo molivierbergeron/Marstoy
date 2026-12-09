@@ -247,7 +247,7 @@
     <img src="./icon.svg" alt="">
     <h1>Marstoy réel</h1>
     <button id="account" type="button" title="Changer de compte">👤 <span>Invité</span></button>
-    <button id="refresh" type="button" title="Reconstruire le catalogue">⟳</button>
+    <button id="refresh" type="button" title="Chercher une version plus récente">⟳</button>
   </div>
   <div class="controls">
     <input type="search" id="q" placeholder="Nom, n° LEGO, référence M…, thème" autocomplete="off"
@@ -325,6 +325,7 @@
   let coverage = '';
   let priceNote = '';
   let scanNote = '';
+  let generatedAt = null;
   let sourceCurrency = 'USD';
   let repo = null;
   let api = null;
@@ -1007,87 +1008,48 @@
     apply();
   });
 
-  /* ------------------------------------------------------- reconstruction */
+  /* ------------------------------------------------- chercher du nouveau */
 
   const refreshEl = document.getElementById('refresh');
-  const TOKEN_KEY = 'mr:ghToken';
 
-  function askToken() {
-    const token = window.prompt(
-      'Un jeton GitHub est nécessaire pour lancer la reconstruction.\n\n' +
-      'github.com/settings/personal-access-tokens/new\n' +
-      '  · Only select repositories → ce dépôt\n' +
-      '  · Repository permissions → Actions : Read and write\n\n' +
-      'Il reste sur cet appareil.', '');
-    if (token && token.trim()) {
-      localStorage.setItem(TOKEN_KEY, token.trim());
-      return token.trim();
-    }
-    return null;
-  }
+  // Ce bouton lançait une reconstruction sur GitHub. Depuis que Cloudflare
+  // défie tout ce qui n'est pas un navigateur, ce workflow ne peut plus lire
+  // marstoy.com : il conserve le catalogue et sort sans rien changer. Le
+  // bouton attendait donc une nouvelle date qui ne venait jamais, et finissait
+  // sur « Toujours en cours » — indéfiniment.
+  //
+  // La collecte se fait maintenant depuis le Mac de l'auteur. Ce que le bouton
+  // peut honnêtement faire ici, c'est aller voir si une version plus récente a
+  // été publiée entre-temps — ce qui est utile, un onglet ouvert depuis des
+  // heures servant une copie en cache.
 
-  async function waitForNewCatalog(previousDate) {
-    const deadline = Date.now() + 10 * 60 * 1000;
-    while (Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 20000));
-      try {
-        const response = await fetch(`./data/catalog.json?t=${Date.now()}`, { cache: 'no-store' });
-        if (response.ok) {
-          const fresh = await response.json();
-          if (fresh.generatedAt && fresh.generatedAt !== previousDate) return true;
-        }
-      } catch {
-        // Réseau instable : on retentera au prochain tour.
-      }
-    }
-    return false;
+  // Le jeton GitHub que la version précédente demandait aux visiteurs avait
+  // droit d'écriture sur les workflows du dépôt, et dormait dans le stockage
+  // du navigateur. Il ne sert plus à rien : on l'efface des appareils où il a
+  // été posé, plutôt que de l'y laisser traîner.
+  try {
+    localStorage.removeItem('mr:ghToken');
+  } catch {
+    // Stockage inaccessible (navigation privée) : rien à nettoyer.
   }
 
   refreshEl.addEventListener('click', async () => {
-    if (!repo || !repo.slug || !repo.ref) {
-      window.alert('Reconstruction indisponible : le catalogue ne contient pas les informations du dépôt.');
-      return;
-    }
-    const minutes = repo.approxMinutes || 4;
-    if (!window.confirm(
-      `Reconstruire le catalogue ?\n\n` +
-      `Cela relance la collecte complète sur marstoy.com et prend environ ${minutes} minutes. ` +
-      `La page se rechargera toute seule une fois terminé.`)) return;
-
-    let token = localStorage.getItem(TOKEN_KEY) || askToken();
-    if (!token) return;
-
-    window.track?.('marstoy-catalog-rebuild', {});
+    window.track?.('marstoy-catalog-check', {});
     refreshEl.disabled = true;
     refreshEl.classList.add('spinning');
-    const previousDate = (await (await fetch('./data/catalog.json', { cache: 'no-store' })).json())
-      .generatedAt;
 
     try {
-      const response = await fetch(
-        `https://api.github.com/repos/${repo.slug}/actions/workflows/${repo.workflow}/dispatches`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: 'application/vnd.github+json',
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ ref: repo.ref }),
-        });
+      const response = await fetch('./data/catalog.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const frais = await response.json();
 
-      if (response.status === 401 || response.status === 403) {
-        localStorage.removeItem(TOKEN_KEY);
-        throw new Error('jeton refusé — il a été oublié, réessaie pour en saisir un autre');
+      if (frais.generatedAt && frais.generatedAt !== generatedAt) {
+        window.location.reload();
+        return;
       }
-      if (!response.ok) throw new Error(`GitHub a répondu ${response.status}`);
-
-      statusEl.textContent = `Reconstruction lancée — environ ${minutes} minutes…`;
-      if (await waitForNewCatalog(previousDate)) window.location.reload();
-      else statusEl.textContent = 'Toujours en cours — recharge la page dans quelques minutes.';
+      setStatus(`Déjà à jour — catalogue du ${shortDate(generatedAt)}.`);
     } catch (error) {
-      window.alert(`Reconstruction impossible : ${error.message}`);
-      apply();
+      setStatus(`Vérification impossible (${error.message}).`);
     } finally {
       refreshEl.disabled = false;
       refreshEl.classList.remove('spinning');
@@ -1127,10 +1089,11 @@
         priceNote = ` · CAD au ${shortDate(currency.cadRateDate)}${currency.assumed ? ' (approx.)' : ''}`;
       }
 
+      generatedAt = catalog.generatedAt || null;
       if (catalog.generatedAt) scanNote = ` · maj le ${shortDate(catalog.generatedAt)}`;
 
       if (!products.length) {
-        statusEl.textContent = 'Catalogue vide — lance le workflow depuis l’onglet Actions.';
+        statusEl.textContent = 'Catalogue vide — le rafraîchissement se lance depuis le Mac de l’auteur.';
         return;
       }
 

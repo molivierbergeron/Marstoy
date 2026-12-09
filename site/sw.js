@@ -3,7 +3,7 @@
  * métro ou en magasin). Réseau d'abord pour rester à jour, cache en secours.
  */
 
-const CACHE = 'marstoy-real-v3';
+const CACHE = 'marstoy-real-v4';
 const SHELL = [
   './', './index.html', './analytics.js', './manifest.webmanifest',
   './data/catalog.json',
