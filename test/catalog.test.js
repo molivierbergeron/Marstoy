@@ -524,6 +524,29 @@ test('le bouton ⟳ ne réclame plus de jeton GitHub', async () => {
   assert.match(html, /localStorage\.removeItem\('mr:ghToken'\)/);
 });
 
+test('le bouton ⟳ dépose une demande que le Mac vient chercher', async () => {
+  const html = await readFile(path.join(root, 'site/index.html'), 'utf8');
+  const refresh = await readFile(path.join(root, 'scripts/refresh-local.sh'), 'utf8');
+  const worker = await readFile(path.join(root, 'workers/favoris/src/index.js'), 'utf8');
+  const plan = await readFile(path.join(root, 'scripts/install-schedule.sh'), 'utf8');
+
+  // Une page web ne passera jamais le contrôle Cloudflare : elle ne peut que
+  // demander. Les trois morceaux du pont doivent exister ensemble, sinon le
+  // bouton retombe dans le silence qu'on vient de corriger.
+  assert.match(html, /\$\{api\}\/api\/refresh`, \{ method: 'POST' \}/);
+  assert.match(worker, /path === '\/api\/refresh'/);
+  assert.match(refresh, /--si-demande/);
+  assert.match(plan, /StartInterval/);
+
+  // La demande doit être effacée dès qu'elle est relevée : la tâche repasse
+  // dans cinq minutes et relancerait la collecte sinon.
+  assert.match(refresh, /-X DELETE "\$\{MARSTOY_API%\/\}\/api\/refresh"/);
+
+  // Et elle doit expirer : une demande vieille d'une heure n'est plus « à la
+  // demande », elle deviendrait une collecte surprise le lendemain.
+  assert.match(worker, /expirationTtl: 3600/);
+});
+
 test('le bouton ⟳ va vraiment chercher une version plus récente', async () => {
   const html = await readFile(path.join(root, 'site/index.html'), 'utf8');
 
@@ -531,7 +554,7 @@ test('le bouton ⟳ va vraiment chercher une version plus récente', async () =>
   // finissait sur « Toujours en cours » indéfiniment. Il doit maintenant
   // relire le catalogue hors cache et comparer, pour dire quelque chose de vrai.
   assert.match(html, /fetch\('\.\/data\/catalog\.json', \{ cache: 'no-store' \}\)/);
-  assert.match(html, /frais\.generatedAt !== generatedAt/);
+  assert.match(html, /frais\.generatedAt && frais\.generatedAt !== depart/);
 
   // Viser le code, pas la prose : le commentaire qui explique l'ancien
   // comportement cite forcément son message, et un test qui s'y accroche

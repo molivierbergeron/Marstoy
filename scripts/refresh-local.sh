@@ -28,7 +28,14 @@ BRANCHE='claude/marstoy-iphone-lego-images-r7u3nd'
 AGE_MAX_JOURS="${MARSTOY_AGE_MAX_JOURS:-7}"
 
 SI_PERIME=0
-[ "${1:-}" = '--si-perime' ] && SI_PERIME=1
+SI_DEMANDE=0
+case "${1:-}" in
+  --si-perime) SI_PERIME=1 ;;
+  # Déclenché par le bouton du site : on ne travaille que si quelqu'un l'a
+  # effectivement demandé. Appelé toutes les cinq minutes, il sort en une
+  # seconde le reste du temps.
+  --si-demande) SI_DEMANDE=1 ;;
+esac
 
 # Où atterrit l'état local quand il faut se recaler : rien n'est jamais perdu,
 # même si ce qu'on écarte n'est qu'un catalogue périmé.
@@ -37,6 +44,27 @@ SAUVEGARDE='sauvegarde-avant-recalage'
 echo
 echo "▸ Catalogue Marstoy — rafraîchissement local"
 echo
+
+# --- Une demande venue du site ? -------------------------------------------
+#
+# Le bouton de la page ne peut pas rafraîchir lui-même : Cloudflare n'accepte
+# qu'un vrai navigateur. Il dépose donc une demande, que ce passage vient
+# relever. Sans demande, on s'arrête ici — c'est ce qui permet de tourner
+# toutes les cinq minutes sans rien coûter.
+if [ "$SI_DEMANDE" = '1' ]; then
+  if [ -z "${MARSTOY_API:-}" ]; then
+    echo "  Aucune adresse de Worker (MARSTOY_API) — rien à relever."
+    exit 0
+  fi
+  etat=$(curl -fsS --max-time 20 "${MARSTOY_API%/}/api/refresh" 2> /dev/null || echo '')
+  case "$etat" in
+    *'"pending":true'*) echo "▸ Demande reçue depuis le site." ;;
+    *) exit 0 ;;
+  esac
+  # Effacée tout de suite : une collecte lancée ne doit pas être relancée au
+  # passage suivant, qui arrive dans cinq minutes.
+  curl -fsS --max-time 20 -X DELETE "${MARSTOY_API%/}/api/refresh" > /dev/null 2>&1 || true
+fi
 
 # --- Vérifications, avant de faire perdre du temps -------------------------
 
