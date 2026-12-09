@@ -26,6 +26,9 @@ const MAX_CODES = 500;
 const MAX_NAME = 40;
 const KEY = (slug) => `user:${slug}`;
 
+// Demande de rafraîchissement déposée par la page, relevée par le Mac.
+const CLE_REFRESH = 'refresh:request';
+
 /** « Marc-Christian » -> « marc-christian ». */
 export function toSlug(name) {
   return String(name || '')
@@ -159,6 +162,36 @@ export default {
       if (userMatch && request.method === 'DELETE') {
         await env.FAVORIS.delete(KEY(userMatch[1]));
         return json({ ok: true });
+      }
+
+      // --- Demande de rafraîchissement ---------------------------------
+      //
+      // Le catalogue ne peut être reconstruit que depuis le Mac de l'auteur :
+      // Cloudflare n'accepte qu'un vrai navigateur. La page ne peut donc pas
+      // rafraîchir elle-même — elle dépose une demande ici, et le Mac vient la
+      // chercher.
+      //
+      // La demande expire au bout d'une heure : passé ce délai, elle n'est plus
+      // « à la demande », et il vaut mieux qu'elle disparaisse plutôt que de
+      // déclencher une collecte surprise le lendemain.
+      if (path === '/api/refresh') {
+        if (request.method === 'POST') {
+          const demande = { requestedAt: new Date().toISOString() };
+          await env.FAVORIS.put(CLE_REFRESH, JSON.stringify(demande), { expirationTtl: 3600 });
+          return json({ ok: true, ...demande });
+        }
+
+        if (request.method === 'GET') {
+          const demande = await env.FAVORIS.get(CLE_REFRESH, 'json');
+          return json({ pending: Boolean(demande), requestedAt: demande?.requestedAt || null });
+        }
+
+        // Le Mac efface la demande au moment où il s'en saisit, pour qu'une
+        // collecte lancée ne soit pas relancée au passage suivant.
+        if (request.method === 'DELETE') {
+          await env.FAVORIS.delete(CLE_REFRESH);
+          return json({ ok: true });
+        }
       }
 
       if (path === '/api/health') {

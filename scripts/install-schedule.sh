@@ -47,7 +47,9 @@ if [ "${1:-}" = '--remove' ]; then
   if [ -f "$PLIST" ]; then
     launchctl bootout "gui/$(id -u)/$ETIQUETTE" 2> /dev/null ||
       launchctl unload "$PLIST" 2> /dev/null || true
-    rm -f "$PLIST"
+    launchctl bootout "gui/$(id -u)/$ETIQUETTE.demande" 2> /dev/null ||
+      launchctl unload "$PLIST.demande" 2> /dev/null || true
+    rm -f "$PLIST" "$HOME/Library/LaunchAgents/$ETIQUETTE.demande.plist"
     echo "✓ Rafraîchissement automatique désinstallé."
     echo "  Le raccourci du Bureau et le dépôt restent en place."
   else
@@ -102,6 +104,12 @@ done
 for defaut in /usr/bin /bin /usr/sbin /sbin; do ajouter "$defaut"; done
 
 # --- Le LaunchAgent --------------------------------------------------------
+
+# L'adresse du Worker est déjà dans le catalogue publié : inutile de la
+# redemander, et impossible de se tromper en la recopiant.
+MARSTOY_API="${MARSTOY_API:-$(node -p "
+  try { require('$DEPOT/site/data/catalog.json').api.favorites || '' } catch { '' }
+" 2> /dev/null)}"
 
 mkdir -p "$HOME/Library/LaunchAgents"
 
@@ -162,6 +170,58 @@ launchctl bootout "gui/$(id -u)/$ETIQUETTE" 2> /dev/null ||
 
 if ! launchctl bootstrap "gui/$(id -u)" "$PLIST" 2> /dev/null; then
   launchctl load "$PLIST"
+fi
+
+# --- La tâche qui relève les demandes du site ------------------------------
+#
+# Le bouton ⟳ de la page dépose une demande chez Cloudflare ; cette tâche vient
+# la chercher toutes les cinq minutes. Sans demande, elle sort en une seconde :
+# c'est ce qui permet de la réveiller aussi souvent sans rien coûter.
+
+ETIQUETTE_DEMANDE="$ETIQUETTE.demande"
+PLIST_DEMANDE="$HOME/Library/LaunchAgents/$ETIQUETTE_DEMANDE.plist"
+
+if [ -n "${MARSTOY_API:-}" ]; then
+  cat > "$PLIST_DEMANDE" <<PLIST_FIN
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>$ETIQUETTE_DEMANDE</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>$DEPOT/scripts/refresh-local.sh</string>
+    <string>--si-demande</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>$CHEMINS</string>
+    <key>HOME</key>
+    <string>$HOME</string>
+    <key>MARSTOY_DIR</key>
+    <string>$DEPOT</string>
+    <key>MARSTOY_API</key>
+    <string>$MARSTOY_API</string>
+  </dict>
+  <key>StartInterval</key>
+  <integer>300</integer>
+  <key>StandardOutPath</key>
+  <string>$JOURNAL</string>
+  <key>StandardErrorPath</key>
+  <string>$JOURNAL</string>
+  <key>RunAtLoad</key>
+  <false/>
+</dict>
+</plist>
+PLIST_FIN
+
+  launchctl bootout "gui/$(id -u)/$ETIQUETTE_DEMANDE" 2> /dev/null ||
+    launchctl unload "$PLIST_DEMANDE" 2> /dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$PLIST_DEMANDE" 2> /dev/null ||
+    launchctl load "$PLIST_DEMANDE"
 fi
 
 echo "✓ Le catalogue se rafraîchira tout seul, sans que tu y penses."

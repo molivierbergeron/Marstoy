@@ -10,8 +10,8 @@
     "verdict": "Entretenir",
     "why": "Le site fait ce qu'on attend. Depuis le 11 septembre, Marstoy bloque les robots : le catalogue ne se rafraîchit plus que depuis ton Mac. Pas de nouveau chantier tant qu'on ne sait pas si la liste sert à acheter."
   },
-  "doing": "Rien en cours. Le bouton de la page dit enfin ce qu’il fait.",
-  "headline": "Le site marche pour trois personnes et le catalogue se rafraîchit seul depuis le Mac (328 références au 1er décembre). Le bouton ⟳ de la page, lui, était resté branché sur un workflow GitHub qui ne peut plus rien rafraîchir : il cherche maintenant une version plus récente, et ne réclame plus de jeton GitHub. Les pourcentages d’économie reposent toujours sur une conversion jamais vérifiée.",
+  "doing": "Rien en cours. Le rafraîchissement à la demande attend d’être installé sur le Mac.",
+  "headline": "Le site marche pour trois personnes et le catalogue se rafraîchit seul depuis le Mac. Le bouton ⟳ de la page rafraîchit maintenant à la demande : il dépose une demande que le Mac vient chercher toutes les cinq minutes. Il faut que le Mac soit allumé. Les pourcentages d’économie reposent toujours sur une conversion jamais vérifiée.",
   "resume": [
     "Le site affiche le dernier catalogue récupéré ; il ne se met plus à jour seul.",
     "Rafraîchir : double-clic sur « Rafraîchir le catalogue Marstoy » sur le Bureau du Mac.",
@@ -249,8 +249,8 @@
   ],
   "next": {
     "type": "initiative",
-    "ref": "m-prix",
-    "why": "Dix minutes pour savoir si les chiffres affichés sont justes."
+    "ref": "me-auto",
+    "why": "Une commande à coller pour activer le rafraîchissement à la demande."
   },
   "chain": [
     {
@@ -350,8 +350,8 @@
     }
   ],
   "plan": {
-    "version": 9,
-    "updated_at": "2026-12-09T03:00",
+    "version": 10,
+    "updated_at": "2026-12-09T03:26",
     "updated_by": "Claude",
     "priorities_validated": false,
     "changes": [
@@ -389,10 +389,20 @@
         "version": 9,
         "date": "2026-12-09",
         "summary": "Le bouton ⟳ relançait un workflow GitHub incapable de lire Marstoy : il tournait sans fin sans rien changer, et réclamait aux visiteurs un jeton GitHub avec droit d’écriture. Il cherche désormais une version plus récente, et le jeton est effacé."
+      },
+      {
+        "version": 10,
+        "date": "2026-12-09",
+        "summary": "Rafraîchissement à la demande depuis le site : le bouton dépose une demande chez Cloudflare, le Mac la relève toutes les cinq minutes et lance la collecte."
       }
     ]
   },
   "history": [
+    {
+      "date": "2026-12-09",
+      "title": "Le bouton ⟳ cherche du nouveau, au lieu de tourner dans le vide",
+      "pr": null
+    },
     {
       "date": "2026-11-16",
       "title": "Kit Clarity : /next, /wrap, /map, style Pilot et chargement de la fiche au démarrage",
@@ -457,11 +467,6 @@
       "date": "2026-09-14",
       "title": "Faire partir les requêtes de la page, pas d'à côté",
       "pr": null
-    },
-    {
-      "date": "2026-09-14",
-      "title": "Lire la boutique à travers un vrai navigateur",
-      "pr": null
     }
   ],
   "git": {
@@ -474,7 +479,7 @@
       "subject": "Rafraîchit le catalogue Marstoy [skip ci]"
     },
     "last_human_commit": {
-      "sha": "e072b7e",
+      "sha": "92ce1ec",
       "date": "2026-12-09",
       "subject": "Rafraîchit le catalogue Marstoy [skip ci]"
     },

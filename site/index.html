@@ -247,7 +247,7 @@
     <img src="./icon.svg" alt="">
     <h1>Marstoy réel</h1>
     <button id="account" type="button" title="Changer de compte">👤 <span>Invité</span></button>
-    <button id="refresh" type="button" title="Chercher une version plus récente">⟳</button>
+    <button id="refresh" type="button" title="Rafraîchir le catalogue">⟳</button>
   </div>
   <div class="controls">
     <input type="search" id="q" placeholder="Nom, n° LEGO, référence M…, thème" autocomplete="off"
@@ -1008,48 +1008,80 @@
     apply();
   });
 
-  /* ------------------------------------------------- chercher du nouveau */
+  /* ------------------------------------------------ rafraîchir à la demande */
 
   const refreshEl = document.getElementById('refresh');
 
-  // Ce bouton lançait une reconstruction sur GitHub. Depuis que Cloudflare
-  // défie tout ce qui n'est pas un navigateur, ce workflow ne peut plus lire
-  // marstoy.com : il conserve le catalogue et sort sans rien changer. Le
-  // bouton attendait donc une nouvelle date qui ne venait jamais, et finissait
-  // sur « Toujours en cours » — indéfiniment.
-  //
-  // La collecte se fait maintenant depuis le Mac de l'auteur. Ce que le bouton
-  // peut honnêtement faire ici, c'est aller voir si une version plus récente a
-  // été publiée entre-temps — ce qui est utile, un onglet ouvert depuis des
-  // heures servant une copie en cache.
+  // Le catalogue ne peut être reconstruit que depuis le Mac de l'auteur :
+  // Cloudflare n'accepte qu'un vrai navigateur, et une page web n'en est pas
+  // un. Le bouton dépose donc une demande, que le Mac vient chercher toutes
+  // les cinq minutes. Il ne « lance » rien lui-même — il ne peut pas.
 
-  // Le jeton GitHub que la version précédente demandait aux visiteurs avait
-  // droit d'écriture sur les workflows du dépôt, et dormait dans le stockage
-  // du navigateur. Il ne sert plus à rien : on l'efface des appareils où il a
-  // été posé, plutôt que de l'y laisser traîner.
+  // Jeton GitHub d'une version précédente : il avait droit d'écriture sur le
+  // dépôt et dormait ici. On l'efface des appareils où il a été posé.
   try {
     localStorage.removeItem('mr:ghToken');
   } catch {
-    // Stockage inaccessible (navigation privée) : rien à nettoyer.
+    // Stockage inaccessible : rien à nettoyer.
+  }
+
+  /** Attend qu'une date de catalogue différente apparaisse. */
+  async function attendreNouveauCatalogue(depart, minutes) {
+    const limite = Date.now() + minutes * 60 * 1000;
+    while (Date.now() < limite) {
+      await new Promise((resolve) => setTimeout(resolve, 15000));
+      try {
+        const reponse = await fetch('./data/catalog.json', { cache: 'no-store' });
+        if (reponse.ok) {
+          const frais = await reponse.json();
+          if (frais.generatedAt && frais.generatedAt !== depart) return true;
+        }
+      } catch {
+        // Réseau instable : on retentera au tour suivant.
+      }
+    }
+    return false;
   }
 
   refreshEl.addEventListener('click', async () => {
-    window.track?.('marstoy-catalog-check', {});
+    // Sans Worker, la demande n'a nulle part où se déposer : on se contente
+    // alors de vérifier si une version plus récente est déjà publiée.
+    if (!api) {
+      refreshEl.disabled = true;
+      try {
+        const reponse = await fetch('./data/catalog.json', { cache: 'no-store' });
+        const frais = await reponse.json();
+        if (frais.generatedAt !== generatedAt) window.location.reload();
+        else setStatus(`Déjà à jour — catalogue du ${shortDate(generatedAt)}.`);
+      } catch (error) {
+        setStatus(`Vérification impossible (${error.message}).`);
+      } finally {
+        refreshEl.disabled = false;
+      }
+      return;
+    }
+
+    if (!window.confirm(
+      'Rafraîchir le catalogue ?\n\n' +
+      "La collecte tourne sur le Mac de Marc-Olivier, qui doit être allumé. " +
+      'Compte quelques minutes. La page se recharge toute seule une fois fini.')) return;
+
+    window.track?.('marstoy-catalog-refresh', {});
     refreshEl.disabled = true;
     refreshEl.classList.add('spinning');
 
     try {
-      const response = await fetch('./data/catalog.json', { cache: 'no-store' });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const frais = await response.json();
+      const reponse = await fetch(`${api}/api/refresh`, { method: 'POST' });
+      if (!reponse.ok) throw new Error(`le serveur a répondu ${reponse.status}`);
 
-      if (frais.generatedAt && frais.generatedAt !== generatedAt) {
+      setStatus('Demande envoyée — le Mac la prend en charge d’ici cinq minutes…');
+      if (await attendreNouveauCatalogue(generatedAt, 20)) {
         window.location.reload();
-        return;
+      } else {
+        setStatus('Toujours rien — le Mac est peut-être éteint. Réessaie plus tard.');
       }
-      setStatus(`Déjà à jour — catalogue du ${shortDate(generatedAt)}.`);
     } catch (error) {
-      setStatus(`Vérification impossible (${error.message}).`);
+      setStatus(`Demande impossible (${error.message}).`);
     } finally {
       refreshEl.disabled = false;
       refreshEl.classList.remove('spinning');
