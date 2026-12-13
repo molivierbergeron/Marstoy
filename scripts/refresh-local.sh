@@ -27,6 +27,13 @@ BRANCHE='claude/marstoy-iphone-lego-images-r7u3nd'
 # manqué, au lieu d'attendre huit jours.
 AGE_MAX_JOURS="${MARSTOY_AGE_MAX_JOURS:-7}"
 
+# Jours de rendez-vous (0 = dimanche, 1 = lundi … 5 = vendredi), à l'heure dite.
+# Quand ils sont fournis, `--si-perime` travaille dès que le catalogue est plus
+# ancien que le dernier rendez-vous passé, en plus du seuil d'âge ci-dessus.
+JOURS="${MARSTOY_JOURS:-}"
+HEURE="${MARSTOY_HEURE:-9}"
+MINUTE="${MARSTOY_MINUTE:-17}"
+
 SI_PERIME=0
 SI_DEMANDE=0
 case "${1:-}" in
@@ -143,11 +150,27 @@ if [ "$SI_PERIME" = '1' ]; then
     }
   ")
 
-  if [ "$age" -lt "$AGE_MAX_JOURS" ]; then
-    echo "▸ Catalogue vieux de $age jour(s) — rien à faire (seuil : $AGE_MAX_JOURS)."
+  manque=non
+  if [ -n "$JOURS" ]; then
+    manque=$(MARSTOY_JOURS="$JOURS" MARSTOY_HEURE="$HEURE" MARSTOY_MINUTE="$MINUTE" node --input-type=module -e "
+      import fs from 'node:fs';
+      import { rendezVousManque } from './scripts/lib/rendez-vous.mjs';
+      let genere = null;
+      try { genere = JSON.parse(fs.readFileSync('site/data/catalog.json', 'utf8')).generatedAt; } catch {}
+      const e = process.env;
+      console.log(rendezVousManque(genere, new Date(), e.MARSTOY_JOURS, Number(e.MARSTOY_HEURE), Number(e.MARSTOY_MINUTE)) ? 'oui' : 'non');
+    ")
+  fi
+
+  if [ "$manque" != 'oui' ] && [ "$age" -lt "$AGE_MAX_JOURS" ]; then
+    echo "▸ Catalogue vieux de $age jour(s), à jour pour le dernier rendez-vous — rien à faire."
     exit 0
   fi
-  echo "▸ Catalogue vieux de $age jour(s) — rafraîchissement."
+  if [ "$manque" = 'oui' ]; then
+    echo "▸ Rendez-vous manqué (jours : $JOURS, ${HEURE}h$(printf '%02d' "$MINUTE")) — rafraîchissement."
+  else
+    echo "▸ Catalogue vieux de $age jour(s) — rafraîchissement."
+  fi
 fi
 
 # --- Le build --------------------------------------------------------------
