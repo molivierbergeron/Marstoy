@@ -231,19 +231,20 @@ Installe un **LaunchAgent** — le planificateur de macOS, dans la session de
 l'utilisateur. C'est un *Agent* et non un *Daemon* précisément pour ça : un
 service système n'aurait pas d'écran où ouvrir Chrome.
 
-La tâche se réveille **chaque jour à 9 h 17, et à chaque ouverture de session**.
-Elle ne collecte pas pour autant : elle ressort en une seconde si le catalogue a
-moins de sept jours. C'est ce qui permet à un portable fermé le lundi de
-rattraper le mardi — ou l'après-midi même, dès l'ouverture de session — sans
-imposer une collecte quotidienne.
+Rendez-vous : **le lundi et le vendredi à 9 h 17**. La tâche se réveille chaque
+jour et à chaque ouverture de session, mais ne collecte que si le catalogue est
+plus ancien que le dernier rendez-vous passé : elle ressort en une seconde le
+reste du temps. Un Mac fermé le lundi rattrape donc à la réouverture, sans
+collecter deux fois pour le même rendez-vous. Filet de sécurité : au-delà de
+7 jours, elle collecte quoi qu'il arrive.
 
 ```sh
-HEURE=20 bash ~/Marstoy/scripts/install-schedule.sh    # vérifier à 20 h
-AGE=14 bash ~/Marstoy/scripts/install-schedule.sh      # rafraîchir au-delà de 14 jours
+JOURS='1 3 5' bash ~/Marstoy/scripts/install-schedule.sh   # lundi, mercredi, vendredi
+HEURE=20 bash ~/Marstoy/scripts/install-schedule.sh        # rendez-vous à 20 h
 ```
 
-Un rendez-vous hebdomadaire manqué coûtait une semaine entière ; c'est la raison
-de ce réveil fréquent doublé d'un garde-fou, plutôt qu'un jour fixe.
+Jours : 0 = dimanche, 1 = lundi … 5 = vendredi, 6 = samedi. Relancer le script
+remplace l'installation précédente.
 
 | | |
 | --- | --- |

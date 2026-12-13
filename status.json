@@ -350,8 +350,8 @@
     }
   ],
   "plan": {
-    "version": 10,
-    "updated_at": "2026-12-09T03:26",
+    "version": 11,
+    "updated_at": "2026-12-13T10:30",
     "updated_by": "Claude",
     "priorities_validated": false,
     "changes": [
@@ -394,10 +394,20 @@
         "version": 10,
         "date": "2026-12-09",
         "summary": "Rafraîchissement à la demande depuis le site : le bouton dépose une demande chez Cloudflare, le Mac la relève toutes les cinq minutes et lance la collecte."
+      },
+      {
+        "version": 11,
+        "date": "2026-12-13",
+        "summary": "Rafraîchissement automatique le lundi et le vendredi à 9 h 17 (au lieu d'une fois par semaine), avec rattrapage si le Mac était fermé."
       }
     ]
   },
   "history": [
+    {
+      "date": "2026-12-13",
+      "title": "Rafraîchir le catalogue le lundi et le vendredi",
+      "pr": null
+    },
     {
       "date": "2026-12-09",
       "title": "Le bouton ⟳ cherche du nouveau, au lieu de tourner dans le vide",

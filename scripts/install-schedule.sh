@@ -11,14 +11,15 @@
 # d'écran où ouvrir Chrome. Si le Mac dort à l'heure dite, launchd lance la
 # tâche au réveil plutôt que de sauter la semaine.
 #
-# La tâche se réveille chaque jour, et à chaque ouverture de session. Elle ne
-# collecte pas pour autant : elle ressort aussitôt si le catalogue a moins de
-# sept jours. C'est ce qui permet à un portable fermé le lundi de rattraper le
-# mardi, sans imposer une collecte quotidienne.
+# Rendez-vous : le lundi et le vendredi à 9 h 17. La tâche se réveille chaque
+# jour, et à chaque ouverture de session, mais ne collecte que si le catalogue
+# est plus ancien que le dernier rendez-vous passé. C'est ce qui permet à un
+# portable fermé le lundi de rattraper le mardi, sans collecter tous les jours.
 #
-#   bash install-schedule.sh              # installe (vérification à 9 h 17)
-#   HEURE=20 bash install-schedule.sh     # vérification à 20 h 00
-#   AGE=14 bash install-schedule.sh       # rafraîchir au-delà de 14 jours
+#   bash install-schedule.sh              # installe (lundi et vendredi, 9 h 17)
+#   JOURS='1 3 5' bash install-schedule.sh  # lundi, mercredi et vendredi
+#   HEURE=20 bash install-schedule.sh     # rendez-vous à 20 h 00
+#   AGE=14 bash install-schedule.sh       # filet : rafraîchir au-delà de 14 jours
 #   bash install-schedule.sh --remove     # désinstalle
 #
 # Rien n'est envoyé à GitHub par ce script : il se contente de programmer
@@ -40,6 +41,8 @@ JOURNAL="$DEPOT/refresh.log"
 HEURE="${HEURE:-9}"
 MINUTE="${MINUTE:-17}"
 AGE="${AGE:-7}"
+# 0 = dimanche, 1 = lundi … 5 = vendredi, 6 = samedi.
+JOURS="${JOURS:-1 5}"
 
 # --- Désinstallation -------------------------------------------------------
 
@@ -138,6 +141,12 @@ cat > "$PLIST" <<PLIST_FIN
     <string>$DEPOT</string>
     <key>MARSTOY_AGE_MAX_JOURS</key>
     <string>$AGE</string>
+    <key>MARSTOY_JOURS</key>
+    <string>$JOURS</string>
+    <key>MARSTOY_HEURE</key>
+    <string>$HEURE</string>
+    <key>MARSTOY_MINUTE</key>
+    <string>$MINUTE</string>
   </dict>
 
   <key>StartCalendarInterval</key>
@@ -226,9 +235,12 @@ fi
 
 echo "✓ Le catalogue se rafraîchira tout seul, sans que tu y penses."
 echo
-echo "  Vérification chaque jour à ${HEURE}h$(printf '%02d' "$MINUTE"), et à chaque ouverture de session."
-echo "  Collecte seulement si le catalogue dépasse $AGE jours — sinon la tâche"
-echo "  ressort en une seconde."
+NOMS=(dimanche lundi mardi mercredi jeudi vendredi samedi)
+LISTE=''
+for j in $JOURS; do LISTE="${LISTE:+$LISTE, }${NOMS[$((j % 7))]}"; done
+echo "  Rafraîchissement : $LISTE, à ${HEURE}h$(printf '%02d' "$MINUTE")."
+echo "  Le Mac vérifie chaque jour et à chaque ouverture de session, mais ne"
+echo "  collecte que si un rendez-vous est passé depuis le dernier catalogue."
 echo
 echo "  Mac fermé au moment prévu ? Il rattrape à la prochaine occasion : le"
 echo "  lendemain, ou dès que tu ouvres ta session."
