@@ -10,8 +10,8 @@
     "verdict": "Entretenir",
     "why": "Le site fait ce qu'on attend. Depuis le 11 septembre, Marstoy bloque les robots : le catalogue ne se rafraîchit plus que depuis ton Mac. Pas de nouveau chantier tant qu'on ne sait pas si la liste sert à acheter."
   },
-  "doing": "Rien en cours. Le rafraîchissement à la demande attend d’être installé sur le Mac.",
-  "headline": "Le site marche pour trois personnes et le catalogue se rafraîchit seul depuis le Mac. Le bouton ⟳ de la page rafraîchit maintenant à la demande : il dépose une demande que le Mac vient chercher toutes les cinq minutes. Il faut que le Mac soit allumé. Les pourcentages d’économie reposent toujours sur une conversion jamais vérifiée.",
+  "doing": "Rien en cours. Le seul angle mort restant est la justesse des prix affichés.",
+  "headline": "Le site marche pour trois personnes. Le catalogue se rafraîchit tout seul depuis le Mac, et le bouton ⟳ du site le déclenche à la demande — éprouvé le 9 décembre, 345 références. Le rafraîchissement n’est plus un sujet. Les pourcentages d’économie, eux, reposent toujours sur une conversion jamais vérifiée.",
   "resume": [
     "Le site affiche le dernier catalogue récupéré ; il ne se met plus à jour seul.",
     "Rafraîchir : double-clic sur « Rafraîchir le catalogue Marstoy » sur le Bureau du Mac.",
@@ -249,8 +249,8 @@
   ],
   "next": {
     "type": "initiative",
-    "ref": "me-auto",
-    "why": "Une commande à coller pour activer le rafraîchissement à la demande."
+    "ref": "m-prix",
+    "why": "Dix minutes pour savoir si les chiffres affichés sont justes."
   },
   "chain": [
     {
@@ -326,8 +326,8 @@
       "implies": "Le Mac doit être ouvert au moins une fois par semaine — pas à une heure précise.",
       "note": "L'outillage est prêt et fusionné : vérification quotidienne et à l'ouverture de session, collecte seulement au-delà de sept jours. Il reste à installer sur le Mac.",
       "statut": "fait",
-      "done_on": "2026-10-12",
-      "result": "Le Mac rafraîchit seul : 327 références le 12 octobre, 319 le 22."
+      "done_on": "2026-12-09",
+      "result": "Le Mac rafraîchit seul chaque semaine, et le bouton ⟳ du site le déclenche à la demande. Éprouvé le 9 décembre : 345 références ramenées."
     },
     {
       "id": "me-baisse",
@@ -351,7 +351,7 @@
   ],
   "plan": {
     "version": 11,
-    "updated_at": "2026-12-13T10:30",
+    "updated_at": "2026-12-13T15:27",
     "updated_by": "Claude",
     "priorities_validated": false,
     "changes": [
@@ -399,13 +399,23 @@
         "version": 11,
         "date": "2026-12-13",
         "summary": "Rafraîchissement automatique le lundi et le vendredi à 9 h 17 (au lieu d'une fois par semaine), avec rattrapage si le Mac était fermé."
+      },
+      {
+        "version": 11,
+        "date": "2026-12-13",
+        "summary": "Rafraîchissement à la demande confirmé en service : le bouton du site a déclenché une collecte sur le Mac, qui a ramené 345 références. Le chantier « rafraîchir » est clos."
       }
     ]
   },
   "history": [
     {
       "date": "2026-12-13",
-      "title": "Rafraîchir le catalogue le lundi et le vendredi",
+      "title": "Rafraîchir le catalogue le lundi et le vendredi [skip ci]",
+      "pr": null
+    },
+    {
+      "date": "2026-12-09",
+      "title": "Rafraîchir à la demande depuis le site",
       "pr": null
     },
     {
@@ -467,21 +477,11 @@
       "date": "2026-09-14",
       "title": "Rétablit l'adresse du Worker des favoris dans le catalogue publié",
       "pr": null
-    },
-    {
-      "date": "2026-09-14",
-      "title": "Dire où en est la collecte",
-      "pr": null
-    },
-    {
-      "date": "2026-09-14",
-      "title": "Faire partir les requêtes de la page, pas d'à côté",
-      "pr": null
     }
   ],
   "git": {
     "_generated": "AUTO — généré par tools/git_facts.py (future Action). Ne pas éditer à la main.",
-    "generated_at": "2026-12-09",
+    "generated_at": "2026-12-13",
     "last_commit": {
       "sha": "c09660a",
       "date": "2026-09-21",
@@ -489,8 +489,8 @@
       "subject": "Rafraîchit le catalogue Marstoy [skip ci]"
     },
     "last_human_commit": {
-      "sha": "92ce1ec",
-      "date": "2026-12-09",
+      "sha": "18677f7",
+      "date": "2026-12-13",
       "subject": "Rafraîchit le catalogue Marstoy [skip ci]"
     },
     "commits_30d": 66,
