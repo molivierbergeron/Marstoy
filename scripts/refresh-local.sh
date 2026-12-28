@@ -48,9 +48,50 @@ esac
 # même si ce qu'on écarte n'est qu'un catalogue périmé.
 SAUVEGARDE='sauvegarde-avant-recalage'
 
-echo
-echo "▸ Catalogue Marstoy — rafraîchissement local"
-echo
+# --- Journal daté, échecs signalés ---------------------------------------
+#
+# Le 28 décembre 2026, on a découvert que les passages du 25 au 28 avaient tous
+# échoué : le journal ne disait ni quand, ni pourquoi personne n'avait rien vu.
+# Chaque passage automatique écrit donc une ligne datée, et un échec laisse une
+# trace (pour attendre avant de réessayer) et une notification sur le Mac.
+AUTO=$(( SI_PERIME + SI_DEMANDE ))
+DEPOT_ECHEC="$DEPOT/.marstoy-echec"
+# Après un échec, on attend avant de rouvrir Chrome : un défi Cloudflare qui
+# bloque ne se débloque pas en cinq minutes, et une fenêtre qui surgit toutes
+# les demi-heures serait pire que l'attente.
+ATTENTE_APRES_ECHEC_MIN="${MARSTOY_ATTENTE_ECHEC_MIN:-120}"
+
+horodatage() { date '+%Y-%m-%d %H:%M'; }
+
+en_tete() {
+  echo
+  echo "▸ Catalogue Marstoy — rafraîchissement local — $(horodatage)"
+  echo
+}
+
+signaler_echec() {
+  local code=$?
+  [ "$code" -eq 0 ] && return 0
+  [ "$AUTO" -gt 0 ] || return 0
+  date '+%s' > "$DEPOT_ECHEC" 2> /dev/null || true
+  echo "✗ $(horodatage) — passage en échec (code $code). Nouvel essai dans ${ATTENTE_APRES_ECHEC_MIN} min au plus tôt."
+  if command -v osascript > /dev/null 2>&1; then
+    osascript -e "display notification \"La collecte a échoué. Je réessaie dans ${ATTENTE_APRES_ECHEC_MIN} min. Détails : ~/Marstoy/refresh.log\" with title \"Catalogue Marstoy\"" > /dev/null 2>&1 || true
+  fi
+}
+trap signaler_echec EXIT
+
+# Le couvercle fermé, Chrome ne passe pas le défi : le Mac ne se réveille alors
+# que pour sa maintenance, sans écran. C'est l'explication la plus probable des
+# passages ratés du 25 au 28 décembre 2026 : celui du 28 a tourné pendant un
+# réveil de maintenance, avant l'ouverture du Mac à 9 h 41. On attend donc que
+# le Mac soit ouvert, sans compter ça comme un échec.
+mac_ferme() {
+  command -v ioreg > /dev/null 2>&1 || return 1
+  ioreg -r -k AppleClamshellState -d 4 2> /dev/null | grep -q '"AppleClamshellState" = Yes'
+}
+
+[ "$AUTO" -eq 0 ] && en_tete
 
 # --- Une demande venue du site ? -------------------------------------------
 #
@@ -65,9 +106,16 @@ if [ "$SI_DEMANDE" = '1' ]; then
   fi
   etat=$(curl -fsS --max-time 20 "${MARSTOY_API%/}/api/refresh" 2> /dev/null || echo '')
   case "$etat" in
-    *'"pending":true'*) echo "▸ Demande reçue depuis le site." ;;
+    *'"pending":true'*) ;;
     *) exit 0 ;;
   esac
+  if mac_ferme; then
+    # La demande reste en attente (elle expire au bout d'une heure) : elle
+    # sera relevée dès que le Mac sera ouvert.
+    exit 0
+  fi
+  en_tete
+  echo "▸ Demande reçue depuis le site."
   # Effacée tout de suite : une collecte lancée ne doit pas être relancée au
   # passage suivant, qui arrive dans cinq minutes.
   curl -fsS --max-time 20 -X DELETE "${MARSTOY_API%/}/api/refresh" > /dev/null 2>&1 || true
@@ -95,9 +143,20 @@ fi
 # --- Le dépôt --------------------------------------------------------------
 
 if [ -d "$DEPOT/.git" ]; then
-  echo "▸ Dépôt trouvé dans $DEPOT — mise à jour"
+  [ "$AUTO" -eq 0 ] && echo "▸ Dépôt trouvé dans $DEPOT — mise à jour"
   cd "$DEPOT"
   git fetch --quiet origin "$BRANCHE"
+  # Un passage raté laisse ses fichiers produits modifiés (data/recon.json
+  # surtout). Ils ne valent rien : le passage suivant les régénère. Les garder
+  # bloquait la mise à jour du dépôt, le 13 comme le 25 décembre 2026.
+  if ! git diff --quiet HEAD -- data site/data 2> /dev/null; then
+    hors_donnees_locales=$(git diff --name-only HEAD -- . ':(exclude)data' ':(exclude)site/data' | head -1)
+    if [ -z "$hors_donnees_locales" ]; then
+      echo "  ⚠ Fichiers produits laissés par un passage raté : remis à l'état en ligne."
+      git reset --quiet -- data site/data
+      git checkout --quiet -- data site/data
+    fi
+  fi
   if ! git diff --quiet || ! git diff --cached --quiet; then
     echo "  ⚠ Des modifications locales sont en cours : je ne touche à rien d'autre."
   else
@@ -163,9 +222,23 @@ if [ "$SI_PERIME" = '1' ]; then
   fi
 
   if [ "$manque" != 'oui' ] && [ "$age" -lt "$AGE_MAX_JOURS" ]; then
-    echo "▸ Catalogue vieux de $age jour(s), à jour pour le dernier rendez-vous — rien à faire."
+    # La tâche repasse toutes les demi-heures : en automatique, on se tait
+    # quand il n'y a rien à faire, sinon le journal n'est plus lisible.
+    [ -t 1 ] && echo "▸ Catalogue vieux de $age jour(s), à jour pour le dernier rendez-vous — rien à faire."
+    rm -f "$DEPOT_ECHEC"
     exit 0
   fi
+  if mac_ferme; then
+    echo "▸ $(horodatage) — rendez-vous à rattraper, mais le Mac est fermé : j'attends qu'il soit ouvert."
+    exit 0
+  fi
+  if [ -f "$DEPOT_ECHEC" ]; then
+    depuis=$(( ( $(date '+%s') - $(cat "$DEPOT_ECHEC" 2> /dev/null || echo 0) ) / 60 ))
+    if [ "$depuis" -lt "$ATTENTE_APRES_ECHEC_MIN" ]; then
+      exit 0
+    fi
+  fi
+  en_tete
   if [ "$manque" = 'oui' ]; then
     echo "▸ Rendez-vous manqué (jours : $JOURS, ${HEURE}h$(printf '%02d' "$MINUTE")) — rafraîchissement."
   else
@@ -270,7 +343,8 @@ echo
 
 git add data site/data
 if git diff --cached --quiet; then
-  echo "▸ Le catalogue est déjà à jour : rien à publier."
+  rm -f "$DEPOT_ECHEC"
+  echo "▸ $(horodatage) — le catalogue est déjà à jour : rien à publier."
   exit 0
 fi
 
@@ -287,7 +361,8 @@ if ! git push --quiet origin "$BRANCHE"; then
   exit 1
 fi
 
+rm -f "$DEPOT_ECHEC"
 echo
-echo "✓ Publié. Le site se met à jour tout seul dans 1 à 2 minutes."
+echo "✓ $(horodatage) — publié. Le site se met à jour tout seul dans 1 à 2 minutes."
 echo "  https://molivierbergeron.github.io/Marstoy/"
 echo

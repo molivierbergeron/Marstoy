@@ -11,7 +11,7 @@
     "why": "Le site fait ce qu'on attend. Depuis le 11 septembre, Marstoy bloque les robots : le catalogue ne se rafraîchit plus que depuis ton Mac. Pas de nouveau chantier tant qu'on ne sait pas si la liste sert à acheter."
   },
   "doing": "Rien en cours. Le seul angle mort restant est la justesse des prix affichés.",
-  "headline": "Le site marche pour trois personnes. Le catalogue se rafraîchit tout seul depuis le Mac, et le bouton ⟳ du site le déclenche à la demande — éprouvé le 9 décembre, 345 références. Le rafraîchissement n’est plus un sujet. Les pourcentages d’économie, eux, reposent toujours sur une conversion jamais vérifiée.",
+  "headline": "Le site marche pour trois personnes. Le catalogue se rafraîchit tout seul depuis le Mac, et le bouton ⟳ du site le déclenche à la demande — éprouvé le 9 décembre, 345 références. Depuis le 28 décembre, un passage raté est retenté et signalé, au lieu d’échouer en silence. Les pourcentages d’économie, eux, reposent toujours sur une conversion jamais vérifiée.",
   "resume": [
     "Le site affiche le dernier catalogue récupéré ; il ne se met plus à jour seul.",
     "Rafraîchir : double-clic sur « Rafraîchir le catalogue Marstoy » sur le Bureau du Mac.",
@@ -350,8 +350,8 @@
     }
   ],
   "plan": {
-    "version": 11,
-    "updated_at": "2026-12-13T15:27",
+    "version": 12,
+    "updated_at": "2026-12-28T10:30",
     "updated_by": "Claude",
     "priorities_validated": false,
     "changes": [
@@ -404,10 +404,20 @@
         "version": 11,
         "date": "2026-12-13",
         "summary": "Rafraîchissement à la demande confirmé en service : le bouton du site a déclenché une collecte sur le Mac, qui a ramené 345 références. Le chantier « rafraîchir » est clos."
+      },
+      {
+        "version": 12,
+        "date": "2026-12-28",
+        "summary": "Les collectes du 25 au 28 décembre avaient toutes échoué sans bruit. La tâche du Mac repasse maintenant toutes les demi-heures, attend que le Mac soit ouvert, retente deux heures après un échec, te prévient par une notification, date son journal et nettoie les fichiers laissés par un passage raté."
       }
     ]
   },
   "history": [
+    {
+      "date": "2026-12-28",
+      "title": "La collecte se retente et prévient quand elle échoue",
+      "pr": null
+    },
     {
       "date": "2026-12-13",
       "title": "Rafraîchir le catalogue le lundi et le vendredi [skip ci]",
