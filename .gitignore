@@ -16,3 +16,5 @@ data/recon.json
 
 # Journal du rafraîchissement automatique (LaunchAgent).
 refresh.log
+# Heure du dernier passage raté, pour attendre avant de réessayer.
+.marstoy-echec

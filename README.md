@@ -231,12 +231,23 @@ Installe un **LaunchAgent** — le planificateur de macOS, dans la session de
 l'utilisateur. C'est un *Agent* et non un *Daemon* précisément pour ça : un
 service système n'aurait pas d'écran où ouvrir Chrome.
 
-Rendez-vous : **le lundi et le vendredi à 9 h 17**. La tâche se réveille chaque
-jour et à chaque ouverture de session, mais ne collecte que si le catalogue est
-plus ancien que le dernier rendez-vous passé : elle ressort en une seconde le
-reste du temps. Un Mac fermé le lundi rattrape donc à la réouverture, sans
-collecter deux fois pour le même rendez-vous. Filet de sécurité : au-delà de
-7 jours, elle collecte quoi qu'il arrive.
+Rendez-vous : **le lundi et le vendredi à 9 h 17**. La tâche se réveille toutes
+les demi-heures et à chaque ouverture de session, mais ne collecte que si le
+catalogue est plus ancien que le dernier rendez-vous passé, et seulement Mac
+ouvert : elle ressort en une seconde, sans rien écrire, le reste du temps. Un
+Mac fermé le lundi rattrape donc dans la demi-heure qui suit sa réouverture,
+sans collecter deux fois pour le même rendez-vous. Filet de sécurité : au-delà
+de 7 jours, elle collecte quoi qu'il arrive.
+
+Un passage raté envoie une notification sur le Mac, écrit une ligne datée dans
+le journal, et n'est retenté que deux heures plus tard (`MARSTOY_ATTENTE_ECHEC_MIN`
+pour changer ce délai), pour ne pas rouvrir Chrome toutes les demi-heures quand
+la boutique bloque. Les fichiers produits qu'il laisse modifiés sont remis à
+l'état en ligne au passage suivant : ils bloquaient la mise à jour du dépôt.
+
+Pourquoi : du 25 au 28 décembre 2026, quatre passages ont échoué sans bruit. Un
+seul essai par jour, fait pendant un réveil de maintenance du Mac fermé (le
+plus probable : Chrome n'y passe pas le défi), et rien pour le signaler.
 
 ```sh
 JOURS='1 3 5' bash ~/Marstoy/scripts/install-schedule.sh   # lundi, mercredi, vendredi

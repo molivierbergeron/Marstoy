@@ -11,10 +11,12 @@
 # d'écran où ouvrir Chrome. Si le Mac dort à l'heure dite, launchd lance la
 # tâche au réveil plutôt que de sauter la semaine.
 #
-# Rendez-vous : le lundi et le vendredi à 9 h 17. La tâche se réveille chaque
-# jour, et à chaque ouverture de session, mais ne collecte que si le catalogue
-# est plus ancien que le dernier rendez-vous passé. C'est ce qui permet à un
-# portable fermé le lundi de rattraper le mardi, sans collecter tous les jours.
+# Rendez-vous : le lundi et le vendredi à 9 h 17. La tâche se réveille toutes
+# les demi-heures, et à chaque ouverture de session, mais ne collecte que si le
+# catalogue est plus ancien que le dernier rendez-vous passé, et seulement Mac
+# ouvert. Un passage raté est retenté deux heures plus tard, au lieu du
+# lendemain : jusqu'au 28 décembre 2026, un seul essai par jour, fait Mac fermé,
+# laissait le catalogue en plan des jours durant.
 #
 #   bash install-schedule.sh              # installe (lundi et vendredi, 9 h 17)
 #   JOURS='1 3 5' bash install-schedule.sh  # lundi, mercredi et vendredi
@@ -36,8 +38,8 @@ PLIST="$HOME/Library/LaunchAgents/$ETIQUETTE.plist"
 JOURNAL="$DEPOT/refresh.log"
 
 # 9 h 17 par défaut : une heure ouvrable, où un portable a des chances d'être
-# ouvert. Pas de jour de semaine à choisir — la vérification est quotidienne et
-# ne coûte qu'une seconde quand il n'y a rien à faire.
+# ouvert. L'heure n'est pas dans le calendrier de launchd : c'est le script qui
+# compare au dernier rendez-vous, à chaque réveil de la tâche.
 HEURE="${HEURE:-9}"
 MINUTE="${MINUTE:-17}"
 AGE="${AGE:-7}"
@@ -149,13 +151,11 @@ cat > "$PLIST" <<PLIST_FIN
     <string>$MINUTE</string>
   </dict>
 
-  <key>StartCalendarInterval</key>
-  <dict>
-    <key>Hour</key>
-    <integer>$HEURE</integer>
-    <key>Minute</key>
-    <integer>$MINUTE</integer>
-  </dict>
+  <!-- Toutes les demi-heures : le script ressort en une seconde, sans rien
+       écrire, quand il n'y a rien à faire. C'est ce qui permet de rattraper
+       dans la demi-heure un rendez-vous manqué, une fois le Mac ouvert. -->
+  <key>StartInterval</key>
+  <integer>1800</integer>
 
   <key>StandardOutPath</key>
   <string>$JOURNAL</string>
@@ -239,11 +239,12 @@ NOMS=(dimanche lundi mardi mercredi jeudi vendredi samedi)
 LISTE=''
 for j in $JOURS; do LISTE="${LISTE:+$LISTE, }${NOMS[$((j % 7))]}"; done
 echo "  Rafraîchissement : $LISTE, à ${HEURE}h$(printf '%02d' "$MINUTE")."
-echo "  Le Mac vérifie chaque jour et à chaque ouverture de session, mais ne"
-echo "  collecte que si un rendez-vous est passé depuis le dernier catalogue."
+echo "  Le Mac vérifie toutes les demi-heures, mais ne collecte que si un"
+echo "  rendez-vous est passé depuis le dernier catalogue, et Mac ouvert."
 echo
-echo "  Mac fermé au moment prévu ? Il rattrape à la prochaine occasion : le"
-echo "  lendemain, ou dès que tu ouvres ta session."
+echo "  Mac fermé au moment prévu ? Il rattrape dans la demi-heure qui suit"
+echo "  son ouverture. Un essai raté est retenté deux heures plus tard, et une"
+echo "  notification te prévient."
 echo
 echo "  Une fenêtre Chrome s'ouvre pendant la collecte — c'est elle qui passe"
 echo "  le contrôle Cloudflare, elle ne peut pas être évitée."
